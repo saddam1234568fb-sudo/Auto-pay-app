@@ -11,6 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip app if uploaded as ZIP
+        run: |
+          if [ -f sms-forwarder-app.zip ]; then
+            unzip -o sms-forwarder-app.zip -x ".github/*"
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -22,27 +28,10 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Unzip & Build Debug APK
+      - name: Build Debug APK
         run: |
-          set -e
-          ls -la
-          for z in *.zip; do
-            if [ -f "$z" ]; then
-              echo "Extracting: $z"
-              unzip -o "$z" -x ".github/*"
-            fi
-          done
-          SETTINGS=$(find . -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: settings.gradle.kts not found!"
-            find . -maxdepth 3
-            exit 1
-          fi
-          PROJ_DIR=$(dirname "$SETTINGS")
-          echo "Building in: $PROJ_DIR"
-          cd "$PROJ_DIR"
           gradle assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/sms-forwarder.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk sms-forwarder.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
